@@ -37,7 +37,7 @@ const sb = supabase.createClient('https://szvwuyhrmurmjmruytit.supabase.co', 'sb
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const app = $('#app');
-const P = new URLSearchParams(location.search), K = P.get('k'), A = P.get('a');
+const P = new URLSearchParams(location.search), K = P.get('k'), A = P.get('a'), V = P.get('v');
 const rpc = async (fn, args) => {
   const { data, error } = await sb.rpc(fn, args);
   if (error) { alert(error.message); return null; }
@@ -67,9 +67,10 @@ async function socLoad() {
 }
 
 /* ===== কেন্দ্রের লিংক ===== */
-let tab = 'r', socs = [], rows = [];
+let tab = 'r', socs = [], rows = [], vkey = '';
 async function admMain() {
   socs = await rpc('adm_socs', { p_admin: A });
+  vkey = await rpc('adm_vkey', { p_admin: A }) || '';
   if (!socs) return app.innerHTML = '<div class="card">অ্যাডমিন লিংক সঠিক নয়।</div>';
   admView();
 }
@@ -81,7 +82,7 @@ function admView() {
 const so = all => `<option value="">${all ? 'সব সমাজ' : 'সমাজ বাছাই করুন'}</option>` + socs.map(s => `<option>${esc(s.name)}</option>`).join('');
 function listView() {
   const nm = tab === 'r' ? 'প্রাপক' : 'ভলান্টিয়ার';
-  $('#c').innerHTML = `<div class="card"><h3>নতুন ${nm}</h3><input id="n" placeholder="নাম"><input id="p" type="tel" placeholder="মোবাইল নম্বর"><select id="s">${so()}</select><button onclick="admAdd()">সংরক্ষণ করুন</button></div>
+  $('#c').innerHTML = `${tab === 'v' ? '<div class="card"><button class="s" onclick="cpv()">ভলান্টিয়ার নিবন্ধনের লিংক কপি করুন</button><br><small>এই লিংক ভলান্টিয়ারদের দিন, তারা নিজেরাই নাম লিখবে।</small></div>' : ''}<div class="card"><h3>নতুন ${nm}</h3><input id="n" placeholder="নাম"><input id="p" type="tel" placeholder="মোবাইল নম্বর"><select id="s">${so()}</select><button onclick="admAdd()">সংরক্ষণ করুন</button></div>
   <div class="card"><input id="q" placeholder="${tab === 'r' ? 'ক্রমিক নম্বর, মোবাইল' : 'মোবাইল'} বা নাম দিয়ে খুঁজুন" oninput="deb(admLoad)"><select id="f" onchange="admLoad()">${so(true)}</select>
   <button class="s" onclick="exp()">পুরো তালিকা ডাউনলোড (CSV)</button><p><small id="cnt"></small></p><div id="list"></div></div>`;
   admLoad();
@@ -120,12 +121,30 @@ async function setQ(i) {
   if (isNaN(n) || n < 0) return alert('সঠিক সংখ্যা দিন');
   if (await rpc('adm_quota', { p_admin: A, p_soc: socs[i].name, p_n: n }) !== null || true) { socs = await rpc('adm_socs', { p_admin: A }); quotaView(); }
 }
+function cpv() {
+  const u = location.origin + location.pathname + '?v=' + vkey;
+  navigator.clipboard ? navigator.clipboard.writeText(u).then(() => alert('লিংক কপি হয়েছে')).catch(() => prompt('লিংক:', u)) : prompt('লিংক:', u);
+}
+/* ===== ভলান্টিয়ারের নিজের নিবন্ধন ===== */
+async function volMain() {
+  const l = await rpc('vol_socs', { p_key: V });
+  if (!l) return app.innerHTML = '<div class="card">লিংকটি সঠিক নয়।</div>';
+  app.innerHTML = `<header><b>ভলান্টিয়ার নিবন্ধন</b></header><div class="card"><h3>আপনার তথ্য দিন</h3>
+  <input id="n" placeholder="আপনার নাম"><input id="p" type="tel" placeholder="মোবাইল নম্বর">
+  <select id="s"><option value="">সমাজ বাছাই করুন</option>${l.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+  <button onclick="volAdd()">জমা দিন</button></div>`;
+}
+async function volAdd() {
+  const r = await sb.rpc('vol_add', { p_key: V, p_name: $('#n').value, p_phone: $('#p').value, p_soc: $('#s').value });
+  if (r.error) return alert(r.error.message);
+  app.innerHTML = '<div class="card"><h3>ধন্যবাদ!</h3><p>আপনার নাম ভলান্টিয়ার তালিকায় যোগ হয়েছে।</p></div>';
+}
 function cp(i) {
   const u = location.origin + location.pathname + '?k=' + socs[i].key;
   navigator.clipboard ? navigator.clipboard.writeText(u).then(() => alert('লিংক কপি হয়েছে')).catch(() => prompt('লিংক:', u)) : prompt('লিংক:', u);
 }
 
-A ? admMain() : K ? socMain() : app.innerHTML = '<div class="card">সঠিক লিংক ব্যবহার করুন।</div>';
+A ? admMain() : K ? socMain() : V ? volMain() : app.innerHTML = '<div class="card">সঠিক লিংক ব্যবহার করুন।</div>';
 </script>
 </body>
 </html>
