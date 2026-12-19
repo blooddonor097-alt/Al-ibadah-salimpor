@@ -3,29 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>বিতরণ ব্যবস্থাপনা</title>
+<title>আল ইবাদাহ সলিমপুর</title>
 <style>
 :root{--bg:#f3efe6;--ink:#1f2a24;--g:#1f5c46;--line:#d6cfbf;--card:#fffdf8;--mut:#6b6a60}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Bengali","Kalpurush",system-ui,sans-serif}
 #app{max-width:640px;margin:0 auto;padding:12px}
-header{display:flex;align-items:center;gap:8px;padding:8px 2px}
-header small{color:var(--mut);flex:1}
+header{padding:8px 2px;font-size:18px}
 nav{display:flex;gap:6px;margin:6px 0 12px}
-nav button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+nav button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:10px 4px}
 nav button.on{background:var(--g);color:#fff;border-color:var(--g)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;margin-bottom:10px}
-.it{border-bottom:1px solid var(--line);padding:8px 0}
+.it{border-bottom:1px solid var(--line);padding:8px 0;display:flex;gap:8px;align-items:flex-start}
 .it:last-child{border:0}
-h2,h3{margin:0 0 8px}
+.it div{flex:1}
+h3{margin:0 0 8px}
 input,select{width:100%;padding:10px;margin:0 0 8px;border:1px solid var(--line);border-radius:4px;background:#fff;font:inherit;color:var(--ink)}
-input[type=checkbox]{width:auto;margin:0 4px 0 0}
-label{display:inline-block;margin:4px 12px 4px 0}
 button{padding:10px 14px;border:0;border-radius:4px;background:var(--g);color:#fff;font:inherit;cursor:pointer}
 button.s{background:transparent;color:var(--g);border:1px solid var(--g)}
+button.x{background:transparent;color:#a3281f;border:1px solid #a3281f;padding:4px 10px}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e0a82e;outline-offset:1px}
 .t{display:inline-block;background:#e6f0ea;color:var(--g);padding:0 8px;border-radius:3px;font-weight:700;letter-spacing:.5px}
-.l{color:var(--g);text-decoration:underline;cursor:pointer}
+.row{display:flex;gap:6px;align-items:center}
+.row input{width:90px;margin:0}
 small{color:var(--mut)}
 </style>
 </head>
@@ -33,152 +33,99 @@ small{color:var(--mut)}
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-// ===== এই দুটি মান বসান (Supabase > Project Settings > API) =====
-const SB_URL = 'https://szvwuyhrmurmjmruytit.supabase.co';
-const SB_KEY = 'sb_publishable_DjdrTEyjhWH6o4L_UKS3Ew_sBAoIelS';
-// ================================================================
-const sb = supabase.createClient(SB_URL, SB_KEY);
+const sb = supabase.createClient('https://szvwuyhrmurmjmruytit.supabase.co', 'sb_publishable_DjdrTEyjhWH6o4L_UKS3Ew_sBAoIelS');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const app = $('#app');
-let me = null, tab = 'r', areas = [], vols = [];
-const admin = () => me.role === 'admin';
-const areaOpts = (sel, all) => (all ? '<option value="">সব এলাকা</option>' : '<option value="">এলাকা বাছাই করুন</option>') +
-  areas.map(a => `<option ${a.name === sel ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
+const P = new URLSearchParams(location.search), K = P.get('k'), A = P.get('a');
+const rpc = async (fn, args) => {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) { alert(error.message); return null; }
+  return data;
+};
+const deb = f => { clearTimeout(window._d); window._d = setTimeout(f, 300); };
+const row = x => `<div><b>${esc(x.name)}</b> ${x.token ? `<span class="t">${esc(x.token)}</span>` : ''}<br>${esc(x.phone)}${x.society ? ' · ' + esc(x.society) : ''}</div>`;
 
-function csv(name, head, list) {
-  const body = [head.map(h => h[1]), ...list.map(r => head.map(h => r[h[0]]))]
-    .map(r => r.map(x => '"' + String(x ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+/* ===== সমাজের লিংক ===== */
+async function socMain() {
+  const i = await rpc('soc_info', { p_key: K });
+  if (!i) return app.innerHTML = '<div class="card">লিংকটি সঠিক নয়।</div>';
+  const left = Math.max(i.quota - i.used, 0);
+  app.innerHTML = `<header><b>${esc(i.name)}</b></header>
+  <div class="card"><h3>বাকি এন্ট্রি: ${left}</h3><small>নির্ধারিত ${i.quota}, জমা হয়েছে ${i.used}</small><br><br>
+  ${left > 0 ? `<input id="n" placeholder="প্রাপকের নাম"><input id="p" type="tel" placeholder="মোবাইল নম্বর"><button onclick="socAdd()">সংরক্ষণ করুন</button>` : '<b>নির্ধারিত সংখ্যা পূর্ণ হয়েছে।</b>'}</div>
+  <div class="card"><input id="q" placeholder="মোবাইল, টোকেন বা নাম দিয়ে খুঁজুন" oninput="deb(socLoad)"><div id="list"></div></div>`;
+  socLoad();
+}
+async function socAdd() {
+  const t = await rpc('soc_add', { p_key: K, p_name: $('#n').value, p_phone: $('#p').value });
+  if (t) { alert('সংরক্ষিত হয়েছে। টোকেন: ' + t); socMain(); }
+}
+async function socLoad() {
+  const r = await rpc('soc_list', { p_key: K, p_q: $('#q').value.trim() }) || [];
+  $('#list').innerHTML = r.map(x => `<div class="it">${row(x)}</div>`).join('') || '<p>কাউকে পাওয়া যায়নি।</p>';
+}
+
+/* ===== কেন্দ্রের লিংক ===== */
+let tab = 'r', socs = [], rows = [];
+async function admMain() {
+  socs = await rpc('adm_socs', { p_admin: A });
+  if (!socs) return app.innerHTML = '<div class="card">অ্যাডমিন লিংক সঠিক নয়।</div>';
+  admView();
+}
+function admView() {
+  const tabs = [['r', 'প্রাপক'], ['v', 'ভলান্টিয়ার'], ['q', 'কোটা ও লিংক']];
+  app.innerHTML = `<header><b>কেন্দ্র</b></header><nav>${tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" onclick="tab='${t[0]}';admView()">${t[1]}</button>`).join('')}</nav><div id="c"></div>`;
+  tab === 'q' ? quotaView() : listView();
+}
+const so = all => `<option value="">${all ? 'সব সমাজ' : 'সমাজ বাছাই করুন'}</option>` + socs.map(s => `<option>${esc(s.name)}</option>`).join('');
+function listView() {
+  const nm = tab === 'r' ? 'প্রাপক' : 'ভলান্টিয়ার';
+  $('#c').innerHTML = `<div class="card"><h3>নতুন ${nm}</h3><input id="n" placeholder="নাম"><input id="p" type="tel" placeholder="মোবাইল নম্বর"><select id="s">${so()}</select><button onclick="admAdd()">সংরক্ষণ করুন</button></div>
+  <div class="card"><input id="q" placeholder="মোবাইল${tab === 'r' ? ', টোকেন' : ''} বা নাম দিয়ে খুঁজুন" oninput="deb(admLoad)"><select id="f" onchange="admLoad()">${so(true)}</select>
+  <button class="s" onclick="exp()">পুরো তালিকা ডাউনলোড (CSV)</button><p><small id="cnt"></small></p><div id="list"></div></div>`;
+  admLoad();
+}
+async function admLoad() {
+  rows = await rpc('adm_list', { p_admin: A, p_kind: tab, p_q: $('#q').value.trim(), p_soc: $('#f').value }) || [];
+  $('#cnt').textContent = `মোট ${rows.length} জন` + (rows.length > 300 ? ' (প্রথম ৩০০ জন দেখানো হচ্ছে)' : '');
+  $('#list').innerHTML = rows.slice(0, 300).map(x => `<div class="it">${row(x)}<button class="x" onclick="admDel(${x.id})">মুছুন</button></div>`).join('') || '<p>কাউকে পাওয়া যায়নি।</p>';
+}
+async function admAdd() {
+  if (!$('#n').value.trim() || !$('#s').value) return alert('নাম ও সমাজ দিন');
+  const r = await sb.rpc('adm_add', { p_admin: A, p_kind: tab, p_name: $('#n').value, p_phone: $('#p').value, p_soc: $('#s').value });
+  if (r.error) return alert(r.error.message);
+  alert(r.data ? 'সংরক্ষিত হয়েছে। টোকেন: ' + r.data : 'সংরক্ষিত হয়েছে');
+  $('#n').value = ''; $('#p').value = '';
+  admLoad();
+}
+async function admDel(id) {
+  if (!confirm('মুছে ফেলবেন?')) return;
+  if (await sb.rpc('adm_del', { p_admin: A, p_id: id }).then(r => r.error ? (alert(r.error.message), false) : true)) admLoad();
+}
+function exp() {
+  const head = tab === 'r' ? [['token', 'টোকেন'], ['name', 'নাম'], ['phone', 'মোবাইল'], ['society', 'সমাজ']] : [['name', 'নাম'], ['phone', 'মোবাইল'], ['society', 'সমাজ']];
+  const body = [head.map(h => h[1]), ...rows.map(x => head.map(h => x[h[0]]))].map(a => a.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' }));
-  a.download = name + '.csv';
+  a.download = (tab === 'r' ? 'prapok' : 'volunteers') + '.csv';
   a.click();
 }
-
-/* ---------- লগইন / নিবন্ধন ---------- */
-function authView(m = 'in') {
-  const up = m === 'up';
-  app.innerHTML = `<div class="card"><h2>${up ? 'ভলান্টিয়ার নিবন্ধন' : 'লগইন'}</h2>
-  ${up ? `<input id="n" placeholder="নাম"><input id="p" type="tel" placeholder="মোবাইল নম্বর"><select id="a">${areaOpts()}</select>` : ''}
-  <input id="e" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)">
-  <button onclick="auth('${m}')">${up ? 'নিবন্ধন করুন' : 'লগইন করুন'}</button>
-  <p><span class="l" onclick="authView('${up ? 'in' : 'up'}')">${up ? 'আগে নিবন্ধন করেছেন? লগইন করুন' : 'নতুন ভলান্টিয়ার? নিবন্ধন করুন'}</span></p></div>`;
+function quotaView() {
+  $('#c').innerHTML = socs.map((s, i) => `<div class="card"><b>${esc(s.name)}</b> <small>জমা ${s.used} / নির্ধারিত ${s.quota}</small>
+  <div class="row" style="margin-top:8px"><input id="qq${i}" type="number" min="0" value="${s.quota}"><button onclick="setQ(${i})">কোটা সেট</button><button class="s" onclick="cp(${i})">লিংক কপি</button></div></div>`).join('');
 }
-async function auth(m) {
-  const email = $('#e').value.trim(), password = $('#pw').value;
-  let r;
-  if (m === 'in') r = await sb.auth.signInWithPassword({ email, password });
-  else {
-    if (!$('#n').value.trim() || !$('#a').value) return alert('নাম ও এলাকা দিন');
-    r = await sb.auth.signUp({ email, password, options: { data: { full_name: $('#n').value.trim(), phone: $('#p').value.trim(), area: $('#a').value } } });
-  }
-  if (r.error) return alert(r.error.message);
-  if (m === 'up' && !r.data.session) return alert('ইমেইলে পাঠানো লিংকে নিশ্চিত করে এরপর লগইন করুন');
-  boot();
+async function setQ(i) {
+  const n = parseInt($('#qq' + i).value, 10);
+  if (isNaN(n) || n < 0) return alert('সঠিক সংখ্যা দিন');
+  if (await rpc('adm_quota', { p_admin: A, p_soc: socs[i].name, p_n: n }) !== null || true) { socs = await rpc('adm_socs', { p_admin: A }); quotaView(); }
 }
-async function out() { await sb.auth.signOut(); me = null; authView(); }
-
-async function boot() {
-  areas = (await sb.from('areas').select('*').order('name')).data || [];
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session) return authView();
-  me = (await sb.from('profiles').select('*').eq('id', session.user.id).single()).data;
-  if (!me || !me.approved) {
-    app.innerHTML = '<div class="card"><h3>অনুমোদনের অপেক্ষায়</h3><p>কেন্দ্র অনুমতি দিলে আপনি কাজ শুরু করতে পারবেন।</p><button onclick="out()">বের হোন</button></div>';
-    return;
-  }
-  tab = 'r';
-  main();
+function cp(i) {
+  const u = location.origin + location.pathname + '?k=' + socs[i].key;
+  navigator.clipboard ? navigator.clipboard.writeText(u).then(() => alert('লিংক কপি হয়েছে')).catch(() => prompt('লিংক:', u)) : prompt('লিংক:', u);
 }
 
-function main() {
-  const t = [['r', 'প্রাপক']];
-  if (admin()) t.push(['v', 'ভলান্টিয়ার'], ['a', 'এলাকা']);
-  app.innerHTML = `<header><b>${esc(me.full_name)}</b><small>${admin() ? 'কেন্দ্র' : esc(me.area)}</small><button class="s" onclick="out()">বের হোন</button></header>
-  <nav>${t.map(x => `<button class="${tab === x[0] ? 'on' : ''}" onclick="tab='${x[0]}';main()">${x[1]}</button>`).join('')}</nav><div id="c"></div>`;
-  ({ r: recView, v: volView, a: areaView })[tab]();
-}
-
-/* ---------- প্রাপক ---------- */
-function recView() {
-  const cA = admin() || me.can_add, cV = admin() || me.can_view, cE = admin() || me.can_export;
-  $('#c').innerHTML = `${cA ? `<div class="card"><h3>নতুন প্রাপক</h3>
-    <input id="rn" placeholder="নাম"><input id="rp" type="tel" placeholder="মোবাইল নম্বর"><input id="rad" placeholder="ঠিকানা">
-    ${admin() ? `<select id="rar">${areaOpts()}</select><input id="rt" placeholder="টোকেন (ফাঁকা রাখলে নিজে তৈরি হবে)">` : ''}
-    <input id="rno" placeholder="নোট"><button onclick="addRec()">সংরক্ষণ করুন</button></div>` : ''}
-  ${cV ? `<div class="card"><input id="q" placeholder="মোবাইল, টোকেন বা নাম দিয়ে খুঁজুন" oninput="clearTimeout(window._d);window._d=setTimeout(load,300)">
-    ${admin() ? `<select id="af" onchange="load()">${areaOpts('', true)}</select>` : ''}
-    ${cE ? '<button class="s" onclick="expRec()">ডাউনলোড (CSV)</button>' : ''}<div id="list"></div></div>` : ''}
-  ${!cA && !cV ? '<div class="card">কেন্দ্র আপনাকে এখনো কোনো সুবিধা দেয়নি।</div>' : ''}`;
-  if (cV) load();
-}
-async function fetchRec(lim) {
-  let s = sb.from('recipients').select('*').order('created_at', { ascending: false });
-  if (lim) s = s.limit(lim);
-  const v = (($('#q') || {}).value || '').trim().replace(/[,()%*]/g, '');
-  if (v) s = s.or(`phone.ilike.%${v}%,token.ilike.%${v}%,name.ilike.%${v}%`);
-  const f = $('#af');
-  if (f && f.value) s = s.eq('area', f.value);
-  const r = await s;
-  if (r.error) alert(r.error.message);
-  return r.data || [];
-}
-async function load() {
-  const rows = await fetchRec(200);
-  $('#list').innerHTML = rows.map(r => `<div class="it"><b>${esc(r.name)}</b> <span class="t">${esc(r.token)}</span><br>${esc(r.phone)} · ${esc(r.area)}<br><small>${esc(r.address)} ${esc(r.note)}</small></div>`).join('') || '<p>কাউকে পাওয়া যায়নি।</p>';
-}
-async function expRec() {
-  csv('prapok', [['token', 'টোকেন'], ['name', 'নাম'], ['phone', 'মোবাইল'], ['area', 'এলাকা'], ['address', 'ঠিকানা'], ['note', 'নোট']], await fetchRec());
-}
-async function addRec() {
-  const g = i => (($(i) || {}).value || '').trim() || null;
-  const o = { name: g('#rn'), phone: g('#rp'), address: g('#rad'), note: g('#rno'), area: admin() ? g('#rar') : me.area };
-  if (admin() && g('#rt')) o.token = g('#rt');
-  if (!o.name || !o.area) return alert('নাম ও এলাকা দিন');
-  const { data, error } = await sb.from('recipients').insert(o).select().single();
-  if (error) return alert(error.message);
-  alert('সংরক্ষিত হয়েছে। টোকেন: ' + data.token);
-  recView();
-}
-
-/* ---------- ভলান্টিয়ার (কেন্দ্র) ---------- */
-async function volView() {
-  vols = (await sb.from('profiles').select('*').order('created_at', { ascending: false })).data || [];
-  $('#c').innerHTML = `<div class="card"><select id="vf" onchange="volList()">${areaOpts('', true)}</select>
-  <button class="s" onclick="expVol()">তালিকা ডাউনলোড (CSV)</button></div><div id="vl"></div>`;
-  volList();
-}
-function volList() {
-  const f = $('#vf').value;
-  $('#vl').innerHTML = vols.filter(v => !f || v.area === f).map(v => `<div class="card"><b>${esc(v.full_name)}</b> · ${esc(v.phone)} · ${esc(v.area)}<br>
-  ${[['approved', 'অনুমোদিত'], ['can_add', 'এন্ট্রি দেওয়া'], ['can_view', 'তালিকা দেখা'], ['can_export', 'ডাউনলোড']]
-    .map(([k, l]) => `<label><input type="checkbox" ${v[k] ? 'checked' : ''} onchange="setP('${v.id}','${k}',this.checked)">${l}</label>`).join('')}</div>`).join('') || '<p>কেউ নেই।</p>';
-}
-async function setP(id, k, val) {
-  const { error } = await sb.from('profiles').update({ [k]: val }).eq('id', id);
-  if (error) { alert(error.message); volView(); } else vols.find(v => v.id === id)[k] = val;
-}
-function expVol() {
-  const f = $('#vf').value;
-  csv('volunteers', [['full_name', 'নাম'], ['phone', 'মোবাইল'], ['area', 'এলাকা'], ['approved', 'অনুমোদিত']], vols.filter(v => !f || v.area === f));
-}
-
-/* ---------- এলাকা (কেন্দ্র) ---------- */
-function areaView() {
-  $('#c').innerHTML = `<div class="card"><h3>নতুন এলাকা</h3><input id="an" placeholder="এলাকার নাম">
-  <input id="ac" placeholder="টোকেনের কোড (ইংরেজি, যেমন SLM)"><button onclick="addArea()">যোগ করুন</button></div>
-  ${areas.map(a => `<div class="card">${esc(a.name)} <span class="t">${esc(a.code)}</span><br><small>এ পর্যন্ত ${a.counter} জন প্রাপক</small></div>`).join('')}`;
-}
-async function addArea() {
-  const name = $('#an').value.trim(), code = $('#ac').value.trim().toUpperCase();
-  if (!name || !code) return alert('নাম ও কোড দিন');
-  const { error } = await sb.from('areas').insert({ name, code });
-  if (error) return alert(error.message);
-  areas = (await sb.from('areas').select('*').order('name')).data || [];
-  areaView();
-}
-
-boot();
+A ? admMain() : K ? socMain() : app.innerHTML = '<div class="card">সঠিক লিংক ব্যবহার করুন।</div>';
 </script>
 </body>
 </html>
