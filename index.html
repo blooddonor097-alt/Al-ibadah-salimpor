@@ -221,6 +221,74 @@ function cpv() {
   navigator.clipboard ? navigator.clipboard.writeText(u).then(() => alert('লিংক কপি হয়েছে')).catch(() => prompt('লিংক:', u)) : prompt('লিংক:', u);
 }
 /* ===== স্বেচ্ছাসেবকের নিজের নিবন্ধন ===== */
+/* ===== অভিনন্দন কার্ড ===== */
+const SERIF = '"Noto Serif Bengali","Hind Siliguri",serif', SANS = '"Hind Siliguri","Noto Sans Bengali",sans-serif';
+function wrapLines(x, text, maxW) {
+  const out = []; let cur = '';
+  for (const w of text.split(' ')) {
+    const t = cur ? cur + ' ' + w : w;
+    if (x.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+async function congrats(name, soc) {
+  app.innerHTML = `<div class="card" style="text-align:center"><h3>আপনার নাম তালিকায় যোগ হয়েছে</h3>
+  <canvas id="cv" style="width:100%;max-width:440px;border:1px solid var(--line);border-radius:6px"></canvas>
+  <p><button onclick="saveCard()">ছবি সেভ করুন</button> <button class="s" id="shb" onclick="shareCard()">শেয়ার করুন</button></p></div>`;
+  if (!(navigator.canShare && navigator.share)) $('#shb').style.display = 'none';
+  await drawCard(name, soc);
+}
+async function drawCard(name, soc) {
+  try { await Promise.all([document.fonts.load('700 60px "Noto Serif Bengali"'), document.fonts.load('500 40px "Hind Siliguri"'), document.fonts.load('700 40px "Hind Siliguri"')]); } catch (e) {}
+  const c = $('#cv'), W = 1080, H = 1560; c.width = W; c.height = H;
+  const x = c.getContext('2d'), G = '#1f5c46', INK = '#1f2a24';
+  x.fillStyle = '#fbf8f1'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = G; x.lineWidth = 12; x.strokeRect(34, 34, W - 68, H - 68);
+  x.lineWidth = 3; x.strokeRect(58, 58, W - 116, H - 116);
+  const img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = LOGO; });
+  if (img) { const h = 200, w = h * img.width / img.height; x.drawImage(img, (W - w) / 2, 100, w, h); }
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillStyle = G; x.font = '700 112px ' + SERIF; x.fillText('অভিনন্দন', W / 2, 440);
+  x.fillRect(W / 2 - 110, 478, 220, 4);
+  // name
+  let fs = 60; x.fillStyle = INK;
+  const nameTxt = 'প্রিয় ' + name + ',';
+  do { x.font = '700 ' + fs + 'px ' + SERIF; fs -= 2; } while (x.measureText(nameTxt).width > 880 && fs > 30);
+  x.fillText(nameTxt, W / 2, 575);
+  // society pill
+  x.font = '600 38px ' + SANS;
+  const pt = soc + ' · স্বেচ্ছাসেবক', pw = x.measureText(pt).width + 90;
+  x.fillStyle = G; x.beginPath(); x.roundRect ? x.roundRect((W - pw) / 2, 610, pw, 68, 34) : x.rect((W - pw) / 2, 610, pw, 68); x.fill();
+  x.fillStyle = '#fff'; x.fillText(pt, W / 2, 658);
+  // message
+  x.fillStyle = INK; x.font = '500 41px ' + SANS;
+  const msg = 'আল্লাহর সন্তুষ্টির আশায় মানুষের সেবায় এগিয়ে আসার এই সুন্দর সিদ্ধান্তের জন্য আপনাকে আন্তরিক মোবারকবাদ। আপনার এই উদ্যোগ অসহায় মানুষের মুখে হাসি ফোটাবে, ইনশাআল্লাহ। আল্লাহ আপনার নিয়ত কবুল করুন এবং উত্তম প্রতিদান দিন, আমীন।';
+  let y = 770;
+  wrapLines(x, msg, 880).forEach(l => { x.fillText(l, W / 2, y); y += 66; });
+  // hadith box
+  const had = '“যতক্ষণ বান্দা তার ভাইয়ের সাহায্যে থাকে, আল্লাহ ততক্ষণ বান্দার সাহায্যে থাকেন।”';
+  x.font = '500 37px ' + SERIF;
+  const hl = wrapLines(x, had, 800), bh = hl.length * 56 + 90, by = y + 10;
+  x.fillStyle = '#e6f0ea'; x.beginPath(); x.roundRect ? x.roundRect(110, by, W - 220, bh, 24) : x.rect(110, by, W - 220, bh); x.fill();
+  x.fillStyle = G; x.font = '500 37px ' + SERIF;
+  hl.forEach((l, i) => x.fillText(l, W / 2, by + 62 + i * 56));
+  x.font = '500 29px ' + SANS; x.fillStyle = '#4a5a52';
+  x.fillText('— সহিহ মুসলিম ২৬৯৯ (ভাবার্থ)', W / 2, by + bh - 24);
+  // footer
+  x.fillStyle = G; x.font = '700 50px ' + SERIF; x.fillText('জাযাকাল্লাহু খাইরান', W / 2, H - 150);
+  x.font = '500 32px ' + SANS; x.fillStyle = INK;
+  x.fillText('আল ইবাদাহ ফাউন্ডেশন', W / 2, H - 98);
+}
+function saveCard() {
+  $('#cv').toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'abhinandan.png'; a.click(); });
+}
+function shareCard() {
+  $('#cv').toBlob(async b => {
+    const f = new File([b], 'abhinandan.png', { type: 'image/png' });
+    try { if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'অভিনন্দন' }); else saveCard(); } catch (e) {}
+  });
+}
 async function volMain() {
   const l = await rpc('vol_socs', { p_key: V });
   if (!l) return app.innerHTML = '<div class="card">লিংকটি সঠিক নয়।</div>';
@@ -230,9 +298,10 @@ async function volMain() {
   <button onclick="volAdd()">জমা দিন</button></div>`;
 }
 async function volAdd() {
-  const r = await sb.rpc('vol_add', { p_key: V, p_name: $('#n').value, p_phone: $('#p').value, p_soc: $('#s').value });
+  const nm = $('#n').value.trim(), so = $('#s').value;
+  const r = await sb.rpc('vol_add', { p_key: V, p_name: $('#n').value, p_phone: $('#p').value, p_soc: so });
   if (r.error) return alert(r.error.message);
-  app.innerHTML = '<div class="card"><h3>ধন্যবাদ!</h3><p>আপনার নাম স্বেচ্ছাসেবক তালিকায় যোগ হয়েছে।</p></div>';
+  congrats(nm, so);
 }
 function cp(i) {
   const u = location.origin + location.pathname + '?k=' + socs[i].key;
