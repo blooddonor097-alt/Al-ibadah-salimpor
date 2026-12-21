@@ -38,7 +38,7 @@ small{color:var(--mut)}
 .tk>.tk-w{position:absolute;left:50%;top:50%;width:64%;height:80%;transform:translate(-50%,-50%);object-fit:contain;opacity:.12;z-index:0;pointer-events:none}
 .tk::after{content:"";position:absolute;inset:3px;border:1px solid #1f5c46;border-radius:5px;pointer-events:none}
 .tk-h{border-bottom:1px solid #1f5c46;padding-bottom:3px}
-.tk-t{align-self:stretch;text-align:center;color:#fff;background:#1f5c46;border-radius:6px;padding:1px 8px;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tk-t{align-self:stretch;text-align:center;border:1px solid #1f5c46;border-radius:6px;overflow:hidden;line-height:1.3}
 .tk-h b{display:block;font-size:15px;font-weight:700;color:#1f5c46;line-height:1.3}
 .tk-h small{display:block;font-size:11px;color:#444;margin-top:2px}
 .tk-m{display:flex;align-items:center;gap:10px}
@@ -60,8 +60,9 @@ body{background:#fff}
 #cards{gap:1.5mm}
 .tk{height:55.5mm;border-radius:6px}
 }
-.tk-t b{display:block;font-size:15px;font-weight:700}
-.tk-t span{display:block;font-size:11.5px;font-weight:500}
+.tk-t b{display:block;font-size:15px;font-weight:700;color:#fff;background:#1f5c46;padding:1px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.tk-d{padding:1px 6px;background:#fff}
+.tk-t span{display:block;font-size:11.5px;font-weight:500;color:#1f2a24}
 .tk-fl{height:22px;width:auto}
 </style>
 </head>
@@ -186,9 +187,10 @@ async function distMark(no, g) {
 }
 /* ===== টোকেন কার্ড প্রিন্ট ===== */
 let ev = { place: 'মাদ্রাসা প্রাঙ্গণ, কাঁঠালতলা, ৩ নং সমাজ', date: 'বৃহস্পতিবার, ২৪ ডিসেম্বর ২০২৬', time: 'মাগরিবের পর' }, pl = [];
+const dn = t => /[।.!?]$/.test(t.trim()) ? t.trim() : t.trim() + '।';
 const bn = n => String(n).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-const card = c => `<div class="tk"><img class="tk-w" src="${LOGO}" alt=""><div class="tk-h"><b>হযরত খাদিজাতুল কুবরা (রা.) বালিকা মাদ্রাসা</b><small>৩ নং সমাজ, জঙ্গল সলিমপুর, সীতাকুণ্ড, চট্টগ্রাম</small></div>
-<div class="tk-t"><b>শীতবস্ত্র বিতরণ</b>${ev.place ? `<span>স্থান: ${esc(ev.place)}</span>` : ''}${[ev.date, ev.time].filter(Boolean).length ? `<span>${esc([ev.date, ev.time].filter(Boolean).join(' · '))}</span>` : ''}</div><div class="tk-m"><div class="tk-n"><span>টোকেন নম্বর</span><b>${bn(c.no)}</b></div><div class="tk-r"><div class="tk-nm"><i>নাম:</i> ${esc(c.name)}</div><div class="tk-nm"><i>মোবাইল:</i> ${esc(c.phone)}</div><div class="tk-s">${esc(c.soc)}</div></div></div><div class="tk-f"><img class="tk-fl" src="${LOGO}" alt=""><span>সৌজন্যে: আল ইবাদাহ ফাউন্ডেশন</span></div></div>`;
+const card = c => `<div class="tk"><img class="tk-w" src="${LOGO}" alt=""><div class="tk-h"><b>হযরত খাদিজাতুল কুবরা (রা.) বালিকা মাদ্রাসা</b><small>৩ নং সমাজ, জঙ্গল সলিমপুর, সীতাকুণ্ড, চট্টগ্রাম।</small></div>
+<div class="tk-t"><b>শীতবস্ত্র বিতরণ</b><div class="tk-d">${ev.place ? `<span>বিতরণের স্থান: ${esc(dn(ev.place))}</span>` : ''}${[ev.date, ev.time].filter(Boolean).length ? `<span>${esc(dn([ev.date, ev.time].filter(Boolean).join(' · ')))}</span>` : ''}</div></div><div class="tk-m"><div class="tk-n"><span>টোকেন নম্বর</span><b>${bn(c.no)}</b></div><div class="tk-r"><div class="tk-nm"><i>নাম:</i> ${esc(c.name)}</div><div class="tk-nm"><i>মোবাইল:</i> ${esc(c.phone)}</div><div class="tk-s">${esc(c.soc)}</div></div></div><div class="tk-f"><img class="tk-fl" src="${LOGO}" alt=""><span>সৌজন্যে: আল ইবাদাহ ফাউন্ডেশন</span></div></div>`;
 function printView() {
   app.innerHTML = `<div class="no-print"><div class="card"><h3>টোকেন প্রিন্ট</h3>
   <select id="pm" onchange="printDraw()"><option value="n">যাদের এন্ট্রি হয়েছে (নামসহ)</option><option value="r">কোটার পুরো পরিসর (খালি কার্ড)</option></select>
