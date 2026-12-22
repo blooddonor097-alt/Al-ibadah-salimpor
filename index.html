@@ -68,25 +68,28 @@ body{background:#fff}
 /* ---- পরিচয় কার্ড ---- */
 #vc.id{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media screen and (max-width:520px){#vc.id{grid-template-columns:1fr}}
-.vc-i{position:relative;border:2px solid #1f5c46;border-radius:8px;padding:8px 12px;background:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:4px;text-align:center;line-height:1.25;font-family:"Tiro Bangla","Noto Serif Bengali",serif;min-height:200px;break-inside:avoid}
-.vc-i::after{content:"";position:absolute;inset:3px;border:1px solid #1f5c46;border-radius:5px;pointer-events:none}
+.vc-i{position:relative;border:1.5px solid #1f5c46;border-radius:8px;background:#fffdf7;overflow:hidden;display:flex;flex-direction:column;line-height:1.25;font-family:"Hind Siliguri",sans-serif;min-height:230px;break-inside:avoid}
 .vc-i>*{position:relative;z-index:1}
-.vc-i>.tk-w{position:absolute;left:50%;top:50%;width:55%;height:75%;transform:translate(-50%,-50%);object-fit:contain;opacity:.1;z-index:0}
-.vc-h{display:flex;align-items:center;justify-content:center;gap:8px;border-bottom:1px solid #1f5c46;padding-bottom:5px}
-.vc-h img{height:42px;width:auto}
-.vc-h b{display:block;font-family:"Galada","Noto Serif Bengali",serif;font-size:23px;font-weight:400;color:#1f5c46;line-height:1.2}
-.vc-h span{display:inline-block;background:#1f5c46;color:#fff;border-radius:6px;padding:0 12px;font-size:13px;font-family:"Hind Siliguri",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.vc-n{font-size:26px;font-weight:700;color:#1f2a24}
-.vc-m{font-size:15px;color:#1f2a24;font-family:"Hind Siliguri",sans-serif}
-.vc-f{text-align:right}
-.vc-f div{display:inline-block;border-top:1px solid #444;padding-top:2px;font-size:12px;color:#444;min-width:130px;text-align:center;font-family:"Hind Siliguri",sans-serif}
+.vc-i>.tk-w{position:absolute;right:4%;top:30%;width:44%;height:auto;transform:none;opacity:.07;z-index:0}
+.vc-b{display:flex;align-items:center;gap:10px;background:#1f5c46;color:#fff;padding:7px 12px;border-bottom:3px solid #c9a14a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.vc-b img{height:38px;width:auto;filter:brightness(0) invert(1)}
+.vc-b b{display:block;font-family:"Noto Serif Bengali","Tiro Bangla",serif;font-size:19px;font-weight:700;letter-spacing:.2px;line-height:1.25}
+.vc-b span{display:block;font-size:11.5px;letter-spacing:.3px;opacity:.92}
+.vc-c{flex:1;display:flex;gap:12px;align-items:center;padding:10px 14px 4px}
+.vc-p{flex:0 0 70px;height:88px;border:1.5px solid #1f5c46;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#6b6a60;background:#fff}
+.vc-d{flex:1;text-align:left;min-width:0}
+.vc-n{font-family:"Noto Serif Bengali","Tiro Bangla",serif;font-size:21px;font-weight:700;color:#1f2a24;line-height:1.3;border-bottom:1px solid #d6cfbf;padding-bottom:4px;margin-bottom:5px}
+.vc-r{font-size:13px;color:#1f2a24;margin-top:2px}
+.vc-r i{font-style:normal;color:#6b6a60;display:inline-block;min-width:50px}
+.vc-f{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;padding:0 14px 8px;font-size:10.5px;color:#6b6a60}
+.vc-f div{border-top:1px solid #444;padding-top:2px;min-width:110px;text-align:center;color:#444}
 /* ---- সনদ ---- */
 .cert-p{container-type:inline-size;position:relative;width:100%;max-width:480px;margin:0 auto 14px;aspect-ratio:200/286}
 .cert-i{position:absolute;inset:0;border:1.4cqw solid #1f5c46;outline:.35cqw solid #1f5c46;outline-offset:-3.2cqw;background:#fffdf7;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;padding:6cqw 9cqw;overflow:hidden;font-family:"Tiro Bangla","Noto Serif Bengali",serif;color:#1f2a24}
 .cert-i>*{position:relative;z-index:1}
 .cert-i>.cw{position:absolute;left:50%;top:50%;width:68cqw;transform:translate(-50%,-50%);opacity:.07;z-index:0}
 .cl{height:17cqw;width:auto}
-.co{font-size:4.6cqw;color:#1f5c46}
+.co{font-family:"Noto Serif Bengali","Tiro Bangla",serif;font-weight:700;font-size:4.8cqw;color:#1f5c46;letter-spacing:.1cqw}
 .ct{font-family:"Galada","Noto Serif Bengali",serif;font-size:12.5cqw;line-height:1.15;color:#1f5c46}
 .cb{font-size:3.7cqw;line-height:1.85}
 .cn{font-size:8cqw;font-weight:700;line-height:1.3;margin:1cqw 0}
@@ -260,10 +263,9 @@ function cpv() {
 let vm = 'id', vl = [], cf = { act: 'শীতবস্ত্র বিতরণ কার্যক্রম ২০২৬', date: '' };
 const HAD = '“যতক্ষণ বান্দা তার ভাইয়ের সাহায্যে থাকে, আল্লাহ ততক্ষণ বান্দার সাহায্যে থাকেন।” — সহিহ মুসলিম ২৬৯৯ (ভাবার্থ)';
 const idCard = x => `<div class="vc-i"><img class="tk-w" src="${LOGO}" alt="">
-<div class="vc-h"><img src="${LOGO}" alt=""><div><b>আল ইবাদাহ ফাউন্ডেশন</b><span>স্বেচ্ছাসেবক পরিচয় কার্ড</span></div></div>
-<div class="vc-n">${esc(x.name)}</div>
-<div class="vc-m"><span class="tk-s">${esc(x.society)}</span> &nbsp; মোবাইল: ${esc(x.phone)}</div>
-<div class="vc-f"><div>কর্তৃপক্ষের স্বাক্ষর</div></div></div>`;
+<div class="vc-b"><img src="${LOGO}" alt=""><div><b>আল ইবাদাহ ফাউন্ডেশন</b><span>স্বেচ্ছাসেবক পরিচয় কার্ড</span></div></div>
+<div class="vc-c"><div class="vc-p">ছবি</div><div class="vc-d"><div class="vc-n">${esc(x.name)}</div><div class="vc-r"><i>সমাজ</i>: ${esc(x.society)}</div><div class="vc-r"><i>মোবাইল</i>: ${esc(x.phone)}</div></div></div>
+<div class="vc-f"><span>স্বাক্ষর ও সিল ছাড়া বৈধ নয়।</span><div>কর্তৃপক্ষের স্বাক্ষর</div></div></div>`;
 const cert = x => `<div class="cert-p"><div class="cert-i"><img class="cw" src="${LOGO}" alt="">
 <img class="cl" src="${LOGO}" alt=""><div class="co">আল ইবাদাহ ফাউন্ডেশন</div><div class="ct">সম্মাননা সনদ</div>
 <div class="cb">এই মর্মে সনদ প্রদান করা হলো যে,<div class="cn">${esc(x.name)}</div><span class="cs1">স্বেচ্ছাসেবক · ${esc(x.society)}</span><br>
